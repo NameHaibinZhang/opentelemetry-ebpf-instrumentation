@@ -1385,6 +1385,7 @@ func traceAttributesSelectorInternal(span *request.Span, optionalAttrs map[attr.
 			ai := span.GenAI.Ollama
 			attrs = append(attrs, attr.GenAIProviderName.OTEL().String(obiconv.GenAIProviderOllama))
 			attrs = append(attrs, attr.GenAIOperationName.OTEL().String(genAIOperationName(ai.OperationName)))
+			attrs = append(attrs, genAISpanKindKey.String(genAISpanKind(ai.OperationName)))
 			attrs = appendIfSet(attrs, attr.GenAIRequestModel.OTEL().String, ai.Request.Model)
 			if ai.ResponseModel != "" {
 				attrs = append(attrs, attr.GenAIResponseModel.OTEL().String(ai.ResponseModel))
@@ -1430,6 +1431,7 @@ func traceAttributesSelectorInternal(span *request.Span, optionalAttrs map[attr.
 			ai := span.GenAI.Cohere
 			attrs = append(attrs, attr.GenAIProviderName.OTEL().String(obiconv.GenAIProviderCohere))
 			attrs = append(attrs, attr.GenAIOperationName.OTEL().String(genAIOperationName(ai.OperationName)))
+			attrs = append(attrs, genAISpanKindKey.String(genAISpanKind(ai.OperationName)))
 			attrs = appendIfSet(attrs, obiconv.GenAIResponseIDKey.String, ai.ID)
 			attrs = appendIfSet(attrs, attr.GenAIRequestModel.OTEL().String, ai.Request.Model)
 			attrs = appendIfSet(attrs, attr.GenAIResponseModel.OTEL().String, span.GenAIResponseModel())

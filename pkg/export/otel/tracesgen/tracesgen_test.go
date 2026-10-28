@@ -1857,6 +1857,7 @@ func TestCohereChatAttributes(t *testing.T) {
 	for key, expected := range map[attribute.Key]any{
 		attr.GenAIProviderName.OTEL():           "cohere",
 		attr.GenAIOperationName.OTEL():          "chat",
+		genAISpanKindKey:                        "LLM",
 		obiconv.GenAIResponseIDKey:              "c14c80c3",
 		attr.GenAIRequestModel.OTEL():           "command-a-03-2025",
 		attr.GenAIResponseModel.OTEL():          "command-a-03-2025",
