@@ -69,7 +69,6 @@ HTTP body capture and response observation attributes.
 | --- | --- | --- | --- | --- |
 | `http.request.body.content` | any | development | The content of the HTTP request body, with any content coding indicated by [Content-Encoding](https://www.rfc-editor.org/rfc/rfc9110.html#field.content-encoding) removed, captured as a string when the request content is textual or as byte array otherwise. | Hello world!; {"foo": "bar"} |
 | `http.response.body.content` | any | development | The content of the HTTP response body, with any content coding indicated by [Content-Encoding](https://www.rfc-editor.org/rfc/rfc9110.html#field.content-encoding) removed, captured as a string when the response content is textual or as byte array otherwise. | Hello world!; {"foo": "bar"} |
-
 | `obi.http.response.observed` | boolean | development | Present and false on an HTTP span whose response was never seen; absent otherwise. `http.response.status_code` is emitted instead once a response is observed. | false |
 
 ## `registry.obi.internal_metrics`

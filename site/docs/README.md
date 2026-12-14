@@ -5,7 +5,7 @@
 
 Generated from the OBI semantic-convention registry in `schemas/obi/`.
 
-- [Attributes](attributes.md) — 24 attribute groups
+- [Attributes](attributes.md) — 25 attribute groups
 - [Metrics](metrics.md) — 130 metrics
 - [Spans](spans.md) — 35 spans
 
