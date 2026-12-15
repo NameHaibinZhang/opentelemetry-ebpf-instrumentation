@@ -413,6 +413,7 @@ const (
 
 const (
 	GenAIOperationName = Name("gen_ai.operation.name")
+	GenAISpanKind      = Name("gen_ai.span.kind")
 	GenAIProviderName  = Name("gen_ai.provider.name")
 	QwenProviderName   = "qwen"
 	// One GenAI event can record both input and output tokens. OBI needs two

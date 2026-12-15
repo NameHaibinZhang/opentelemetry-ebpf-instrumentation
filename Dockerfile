@@ -58,6 +58,8 @@ ARG RELEASE_VERSION=unset
 ARG RELEASE_REVISION=unset
 
 ENV GOARCH=$TARGETARCH
+# Work around Go runtime crashes under QEMU (golang/go#77572).
+ENV GODEBUG=madvdontneed=0
 
 WORKDIR /src
 

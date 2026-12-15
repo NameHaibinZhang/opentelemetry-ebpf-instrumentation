@@ -102,6 +102,7 @@ func httpMethodAttributes(method string, optionalAttrs map[attr.Name]struct{}) [
 // GenAI conventions are maintained separately from the core Go semconv package.
 const (
 	genAIOutputTypeKey                 = attribute.Key("gen_ai.output.type")
+	genAISpanKindKey                   = attribute.Key("gen_ai.span.kind")
 	openAIRequestServiceTierKey        = attribute.Key("openai.request.service_tier")
 	openAIResponseServiceTierKey       = attribute.Key("openai.response.service_tier")
 	openAIResponseSystemFingerprintKey = attribute.Key("openai.response.system_fingerprint")
@@ -586,7 +587,12 @@ func mcpAttributes(span *request.Span, optionalAttrs map[attr.Name]struct{}) []a
 	attrs := []attribute.KeyValue{
 		attribute.String(string(attr.MCPMethodName), mcp.Method),
 	}
-	attrs = appendIfSet(attrs, attr.GenAIOperationName.OTEL().String, mcp.GenAIOperationName())
+	if op := mcp.GenAIOperationName(); op != "" {
+		attrs = append(attrs,
+			attr.GenAIOperationName.OTEL().String(op),
+			genAISpanKindKey.String(genAISpanKind(op)),
+		)
+	}
 	if mcp.ToolName != "" {
 		attrs = append(attrs, attribute.String(string(attr.GenAIToolName), mcp.ToolName))
 	}
@@ -1066,6 +1072,10 @@ func traceAttributesSelectorInternal(span *request.Span, optionalAttrs map[attr.
 					attrs = append(attrs, obiconv.GenAIConversationIDKey.String(ai.ID))
 				}
 			}
+			// gen_ai.span.kind must be emitted unconditionally (genAISpanKind
+			// defaults to "LLM" for an unknown/empty operation), matching every
+			// other provider block.
+			attrs = append(attrs, genAISpanKindKey.String(genAISpanKind(ai.OperationName)))
 			attrs = appendIfSet(attrs, attr.GenAIRequestModel.OTEL().String, ai.Request.Model)
 			attrs = appendIfSet(attrs, attr.GenAIResponseModel.OTEL().String, ai.ResponseModel)
 			if ai.FrequencyPenalty != 0.0 {
@@ -1158,6 +1168,7 @@ func traceAttributesSelectorInternal(span *request.Span, optionalAttrs map[attr.
 			ai := span.GenAI.Anthropic
 			attrs = append(attrs, attr.GenAIProviderName.OTEL().String(obiconv.GenAIProviderAnthropic))
 			attrs = append(attrs, attr.GenAIOperationName.OTEL().String(genAIOperationName(ai.Output.Type)))
+			attrs = append(attrs, genAISpanKindKey.String(genAISpanKind(ai.Output.Type)))
 			if ai.Output.Error != nil && ai.Output.Error.Type != "" {
 				attrs = appendIfSet(attrs, obiconv.GenAIResponseIDKey.String, ai.Output.RequestID)
 			} else if ai.Output.ID != "" {
@@ -1215,6 +1226,7 @@ func traceAttributesSelectorInternal(span *request.Span, optionalAttrs map[attr.
 			ai := span.GenAI.Gemini
 			attrs = append(attrs, attr.GenAIProviderName.OTEL().String(obiconv.GenAIProviderGCPGemini))
 			attrs = appendIfSet(attrs, attr.GenAIOperationName.OTEL().String, ai.OperationName())
+			attrs = append(attrs, genAISpanKindKey.String(genAISpanKind(ai.OperationName())))
 			attrs = appendIfSet(attrs, obiconv.GenAIResponseIDKey.String, ai.Output.ResponseID)
 			attrs = appendIfSet(attrs, attr.GenAIRequestModel.OTEL().String, ai.Model)
 			if ai.Output.ModelVersion != "" {
@@ -1286,6 +1298,7 @@ func traceAttributesSelectorInternal(span *request.Span, optionalAttrs map[attr.
 			ai := span.GenAI.Qwen
 			attrs = append(attrs, attr.GenAIProviderName.OTEL().String(attr.QwenProviderName))
 			attrs = append(attrs, attr.GenAIOperationName.OTEL().String(genAIOperationName(ai.OperationName)))
+			attrs = append(attrs, genAISpanKindKey.String(genAISpanKind(ai.OperationName)))
 			attrs = appendIfSet(attrs, obiconv.GenAIResponseIDKey.String, ai.ID)
 			attrs = appendIfSet(attrs, attr.GenAIRequestModel.OTEL().String, ai.Request.Model)
 			if ai.ResponseModel != "" {
@@ -1372,6 +1385,7 @@ func traceAttributesSelectorInternal(span *request.Span, optionalAttrs map[attr.
 			ai := span.GenAI.Ollama
 			attrs = append(attrs, attr.GenAIProviderName.OTEL().String(obiconv.GenAIProviderOllama))
 			attrs = append(attrs, attr.GenAIOperationName.OTEL().String(genAIOperationName(ai.OperationName)))
+			attrs = append(attrs, genAISpanKindKey.String(genAISpanKind(ai.OperationName)))
 			attrs = appendIfSet(attrs, attr.GenAIRequestModel.OTEL().String, ai.Request.Model)
 			if ai.ResponseModel != "" {
 				attrs = append(attrs, attr.GenAIResponseModel.OTEL().String(ai.ResponseModel))
@@ -1417,6 +1431,7 @@ func traceAttributesSelectorInternal(span *request.Span, optionalAttrs map[attr.
 			ai := span.GenAI.Cohere
 			attrs = append(attrs, attr.GenAIProviderName.OTEL().String(obiconv.GenAIProviderCohere))
 			attrs = append(attrs, attr.GenAIOperationName.OTEL().String(genAIOperationName(ai.OperationName)))
+			attrs = append(attrs, genAISpanKindKey.String(genAISpanKind(ai.OperationName)))
 			attrs = appendIfSet(attrs, obiconv.GenAIResponseIDKey.String, ai.ID)
 			attrs = appendIfSet(attrs, attr.GenAIRequestModel.OTEL().String, ai.Request.Model)
 			attrs = appendIfSet(attrs, attr.GenAIResponseModel.OTEL().String, span.GenAIResponseModel())
@@ -1468,6 +1483,7 @@ func traceAttributesSelectorInternal(span *request.Span, optionalAttrs map[attr.
 			ai := span.GenAI.OpenAICompatible
 			attrs = appendIfSet(attrs, attr.GenAIProviderName.OTEL().String, span.GenAIProviderName())
 			attrs = append(attrs, attr.GenAIOperationName.OTEL().String(genAIOperationName(ai.OperationName)))
+			attrs = append(attrs, genAISpanKindKey.String(genAISpanKind(ai.OperationName)))
 			attrs = appendIfSet(attrs, obiconv.GenAIResponseIDKey.String, ai.ID)
 			attrs = appendIfSet(attrs, attr.GenAIRequestModel.OTEL().String, ai.Request.Model)
 			if ai.ResponseModel != "" {
@@ -1554,6 +1570,7 @@ func traceAttributesSelectorInternal(span *request.Span, optionalAttrs map[attr.
 			ai := span.GenAI.Bedrock
 			attrs = append(attrs, attr.GenAIProviderName.OTEL().String(obiconv.GenAIProviderAWSBedrock))
 			attrs = append(attrs, attr.GenAIOperationName.OTEL().String(request.InvokeModelOperationName))
+			attrs = append(attrs, genAISpanKindKey.String("LLM"))
 			if ai.Model != "" {
 				attrs = append(attrs, attr.GenAIRequestModel.OTEL().String(ai.Model))
 				attrs = append(attrs, attr.GenAIResponseModel.OTEL().String(ai.Model))
@@ -1605,6 +1622,7 @@ func traceAttributesSelectorInternal(span *request.Span, optionalAttrs map[attr.
 			ai := span.GenAI.Rerank
 			attrs = appendIfSet(attrs, attr.GenAIProviderName.OTEL().String, ai.Provider)
 			attrs = append(attrs, attr.GenAIOperationName.OTEL().String("rerank"))
+			attrs = append(attrs, genAISpanKindKey.String("RERANKER"))
 			attrs = appendIfSet(attrs, attr.GenAIRequestModel.OTEL().String, ai.Input.Model)
 			if ai.Output.Model != "" {
 				attrs = append(attrs, attr.GenAIResponseModel.OTEL().String(ai.Output.Model))
@@ -1630,6 +1648,7 @@ func traceAttributesSelectorInternal(span *request.Span, optionalAttrs map[attr.
 			ai := span.GenAI.Embedding
 			attrs = appendIfSet(attrs, attr.GenAIProviderName.OTEL().String, ai.Provider)
 			attrs = appendIfSet(attrs, attr.GenAIOperationName.OTEL().String, ai.OperationName())
+			attrs = append(attrs, genAISpanKindKey.String("EMBEDDING"))
 			model := ai.Input.Model
 			if model == "" {
 				model = ai.Model
@@ -1656,6 +1675,7 @@ func traceAttributesSelectorInternal(span *request.Span, optionalAttrs map[attr.
 			ai := span.GenAI.Retrieval
 			attrs = appendIfSet(attrs, attr.GenAIProviderName.OTEL().String, ai.Provider)
 			attrs = appendIfSet(attrs, attr.GenAIOperationName.OTEL().String, ai.OperationName())
+			attrs = append(attrs, genAISpanKindKey.String("RETRIEVER"))
 			attrs = appendIfSet(attrs, attr.GenAIRequestModel.OTEL().String, ai.Input.Model)
 			if ai.Output.Model != "" {
 				attrs = append(attrs, attr.GenAIResponseModel.OTEL().String(ai.Output.Model))
@@ -2087,6 +2107,24 @@ func genAIResponseErrorMessage(span *request.Span) string {
 	}
 
 	return ""
+}
+
+func genAISpanKind(operationName string) string {
+	switch operationName {
+	case "chat", "text_completion", "generate_content", "generation",
+		"invoke_model", "conversation", "chatkit.session", "chatkit.thread":
+		return "LLM"
+	case "embeddings":
+		return "EMBEDDING"
+	case "execute_tool":
+		return "TOOL"
+	case "retrieval":
+		return "RETRIEVER"
+	case "rerank":
+		return "RERANKER"
+	default:
+		return "LLM"
+	}
 }
 
 func spanKind(span *request.Span) trace2.SpanKind {

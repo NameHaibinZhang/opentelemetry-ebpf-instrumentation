@@ -9,6 +9,8 @@ Compatible changes:
   candidate: field SharingStrategy SharingStrategy
 - go.opentelemetry.io/obi/pkg/appolly/app/request: (*go.opentelemetry.io/obi/pkg/appolly/app/request.OpenAIInput).GetQuestions: added
   candidate: func (*OpenAIInput).GetQuestions() string
+- go.opentelemetry.io/obi/pkg/appolly/app/request: (*go.opentelemetry.io/obi/pkg/appolly/app/request.Span).GenAISpanKind: added
+  candidate: func (*Span).GenAISpanKind() string
 - go.opentelemetry.io/obi/pkg/appolly/app/request: (*go.opentelemetry.io/obi/pkg/appolly/app/request.Span).ISO8583DurationSource: added
   candidate: func (*Span).ISO8583DurationSource() string
 - go.opentelemetry.io/obi/pkg/appolly/app/request: DecisionOperationName: added
@@ -57,6 +59,8 @@ Compatible changes:
   candidate: field ISO8583Outcome ISO8583AuthOutcome
 - go.opentelemetry.io/obi/pkg/appolly/app/request: Span.ISO8583References: added
   candidate: field ISO8583References *ISO8583References
+- go.opentelemetry.io/obi/pkg/appolly/app/request: Span.OpenAICompatibleGatewayHost: added
+  candidate: field OpenAICompatibleGatewayHost bool
 - go.opentelemetry.io/obi/pkg/appolly/app/request: Span.RequestAuthority: added
   candidate: field RequestAuthority string
 - go.opentelemetry.io/obi/pkg/appolly/app/request: VendorOpenAI.Dimensions: added
@@ -71,6 +75,12 @@ Compatible changes:
   candidate: field SamplerConfig *go.opentelemetry.io/obi/pkg/appolly/services.SamplerConfig
 - go.opentelemetry.io/obi/pkg/appolly/discover: (*go.opentelemetry.io/obi/pkg/appolly/discover.DynamicSelector).SetTraceSampler: added
   candidate: func (*DynamicSelector).SetTraceSampler(sampler go.opentelemetry.io/obi/pkg/appolly/services.SamplerConfig)
+- go.opentelemetry.io/obi/pkg/appolly/discover: (*go.opentelemetry.io/obi/pkg/appolly/discover.ProcessFinder).DynamicCriteriaPointer: added
+  candidate: func (*ProcessFinder).DynamicCriteriaPointer() *sync/atomic.Pointer[[]go.opentelemetry.io/obi/pkg/appolly/services.Selector]
+- go.opentelemetry.io/obi/pkg/appolly/discover: (*go.opentelemetry.io/obi/pkg/appolly/discover.ProcessFinder).RescanChannel: added
+  candidate: func (*ProcessFinder).RescanChannel() chan<- struct{}
+- go.opentelemetry.io/obi/pkg/appolly/discover: ConfigMapWatcher: added
+  candidate: type ConfigMapWatcher struct{kubeClient k8s.io/client-go/kubernetes.Interface; namespace string; configMapNames []string; pollInterval time.Duration; dynamicCriteria *sync/atomic.Pointer[[]go.opentelemetry.io/obi/pkg/appolly/services.Selector]; rescanCh chan<- struct{}; lastHash string; lastServices map[string]struct{}; log *log/slog.Logger}
 - go.opentelemetry.io/obi/pkg/appolly/discover: CriteriaUpdater: added
   candidate: type CriteriaUpdater struct{mu sync.Mutex; fixedConfig go.opentelemetry.io/obi/pkg/obi.Config; traceHeaders map[string]string; metricHeaders map[string]string; logHeaders map[string]string; features go.opentelemetry.io/obi/pkg/export.Features; jobTraces bool; updates *go.opentelemetry.io/obi/pkg/appolly/services.CriteriaUpdates}
 - go.opentelemetry.io/obi/pkg/appolly/discover: EventExecutableReplaced: added
@@ -79,10 +89,16 @@ Compatible changes:
   candidate: const EventUpdated WatchEventType = 4
 - go.opentelemetry.io/obi/pkg/appolly/discover: Matcher.CriteriaUpdates: added
   candidate: field CriteriaUpdates *go.opentelemetry.io/obi/pkg/appolly/services.CriteriaUpdates
+- go.opentelemetry.io/obi/pkg/appolly/discover: Matcher.DynamicCriteria: added
+  candidate: field DynamicCriteria *sync/atomic.Pointer[[]go.opentelemetry.io/obi/pkg/appolly/services.Selector]
+- go.opentelemetry.io/obi/pkg/appolly/discover: NewConfigMapWatcher: added
+  candidate: func NewConfigMapWatcher(kubeClient k8s.io/client-go/kubernetes.Interface, namespace string, configMapNames []string, pollInterval time.Duration, target *sync/atomic.Pointer[[]go.opentelemetry.io/obi/pkg/appolly/services.Selector], rescanCh chan<- struct{}) *ConfigMapWatcher
 - go.opentelemetry.io/obi/pkg/appolly/discover: NewCriteriaUpdater: added
   candidate: func NewCriteriaUpdater(cfg *go.opentelemetry.io/obi/pkg/obi.Config) *CriteriaUpdater
 - go.opentelemetry.io/obi/pkg/appolly/discover: ProcessMatch.SamplerConfig: added
   candidate: field SamplerConfig *go.opentelemetry.io/obi/pkg/appolly/services.SamplerConfig
+- go.opentelemetry.io/obi/pkg/appolly/discover: ProcessWatcherRescan.CriteriaChanged: added
+  candidate: field CriteriaChanged <-chan struct{}
 - go.opentelemetry.io/obi/pkg/appolly/discover: ProcessWatcherWithCriteriaUpdates: added
   candidate: func ProcessWatcherWithCriteriaUpdates(cfg *go.opentelemetry.io/obi/pkg/obi.Config, ebpfContext *go.opentelemetry.io/obi/pkg/ebpf/common.EBPFEventContext, output *go.opentelemetry.io/obi/pkg/pipe/msg.Queue[[]Event[ProcessAttrs]], findingCriteria []go.opentelemetry.io/obi/pkg/appolly/services.Selector, rescan ProcessWatcherRescan, updates *go.opentelemetry.io/obi/pkg/appolly/services.CriteriaUpdates) go.opentelemetry.io/obi/pkg/pipe/swarm.RunFunc
 - go.opentelemetry.io/obi/pkg/appolly/discover: WithCriteriaUpdater: added
@@ -113,6 +129,8 @@ Compatible changes:
   candidate: type CriteriaUpdate struct{Context context.Context; Include []Selector; Exclude []Selector; SamplerConfig *SamplerConfig; result chan error}
 - go.opentelemetry.io/obi/pkg/appolly/services: CriteriaUpdates: added
   candidate: type CriteriaUpdates struct{mu sync.RWMutex; include []Selector; exclude []Selector; sampler *SamplerConfig; requests chan CriteriaUpdate; changed chan struct{}; done chan struct{}; stopOnce sync.Once}
+- go.opentelemetry.io/obi/pkg/appolly/services: DiscoveryConfig.HotReload: added
+  candidate: field HotReload HotReloadConfig
 - go.opentelemetry.io/obi/pkg/appolly/services: DiscoveryConfig.InferGoServiceNamespace: added
   candidate: field InferGoServiceNamespace bool
 - go.opentelemetry.io/obi/pkg/appolly/services: DiscoveryConfig.InferJavaServiceNamespace: added
@@ -129,6 +147,8 @@ Compatible changes:
   candidate: type GoExceptionsConfig struct{Panics *bool "yaml:\"panics,omitempty\""; FormattedErrors bool "yaml:\"formatted_errors\""}
 - go.opentelemetry.io/obi/pkg/appolly/services: GoExceptionsOverride: added
   candidate: type GoExceptionsOverride struct{Panics *bool "yaml:\"panics,omitempty\""; FormattedErrors *bool "yaml:\"formatted_errors,omitempty\""}
+- go.opentelemetry.io/obi/pkg/appolly/services: HotReloadConfig: added
+  candidate: type HotReloadConfig struct{Enabled bool "yaml:\"enabled\" env:\"OTEL_EBPF_DISCOVERY_HOT_RELOAD\""; ConfigMaps []string "yaml:\"configmaps\" env:\"OTEL_EBPF_DISCOVERY_HOT_RELOAD_CONFIGMAPS\" envSeparator:\",\""; Namespace string "yaml:\"namespace\" env:\"OTEL_EBPF_DISCOVERY_HOT_RELOAD_NAMESPACE\""; PollInterval time.Duration "yaml:\"poll_interval\" env:\"OTEL_EBPF_DISCOVERY_HOT_RELOAD_POLL_INTERVAL\""}
 - go.opentelemetry.io/obi/pkg/appolly/services: JobTracesConfig: added
   candidate: type JobTracesConfig struct{Enabled bool "yaml:\"enabled\""}
 - go.opentelemetry.io/obi/pkg/appolly/services: NewCriteriaUpdates: added
@@ -195,6 +215,8 @@ Compatible changes:
   candidate: type GPUDeviceMetrics struct{Enabled bool; Interval time.Duration "validate:\"gt=0\""; DriverRoot string}
 - go.opentelemetry.io/obi/pkg/config: GenAIConfig.Cohere: added
   candidate: field Cohere CohereConfig
+- go.opentelemetry.io/obi/pkg/config: OpenAICompatibleGateways: added
+  candidate: type OpenAICompatibleGateways []OpenAICompatibleGateway
 - go.opentelemetry.io/obi/pkg/config: SQLPPConfig.PreparedStatementsCacheSize: added
   candidate: field PreparedStatementsCacheSize int
 - go.opentelemetry.io/obi/pkg/ebpf: (*go.opentelemetry.io/obi/pkg/ebpf.ProcessTracer).NewExecutableFile: added
@@ -391,6 +413,8 @@ Compatible changes:
   candidate: var SpanMetrics []Name
 - go.opentelemetry.io/obi/pkg/export/attributes: StatTCPResets: added
   candidate: var StatTCPResets Name
+- go.opentelemetry.io/obi/pkg/export/attributes/names: GenAISpanKind: added
+  candidate: const GenAISpanKind Name = "gen_ai.span.kind"
 - go.opentelemetry.io/obi/pkg/export/attributes/names: HWDriverVersion: added
   candidate: const HWDriverVersion Name = "hw.driver_version"
 - go.opentelemetry.io/obi/pkg/export/attributes/names: HWGPUClockDomain: added
@@ -655,6 +679,9 @@ Compatible changes:
   candidate: const SourceGCE Source = "gce"
 
 Incompatible changes:
+- go.opentelemetry.io/obi/pkg/config: OpenAICompatibleConfig.Gateways: changed from []go.opentelemetry.io/obi/pkg/config.OpenAICompatibleGateway to go.opentelemetry.io/obi/pkg/config.OpenAICompatibleGateways
+  released: field Gateways []OpenAICompatibleGateway
+  candidate: field Gateways OpenAICompatibleGateways
 - go.opentelemetry.io/obi/pkg/internal/statsolly/ebpf: TCPIo.Bytes: changed from uint32 to uint64
   released: field Bytes uint32
   candidate: field Bytes uint64
